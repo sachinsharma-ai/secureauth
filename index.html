@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>SecureAuth — Authentication & Login Risk Engine</title>
+<meta name="description" content="SecureAuth: a working authentication system with salted hashing, JWT sessions, 2FA OTP, brute-force lockout and a login risk engine. A portfolio project by Sachin Sharma.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f6; --bg2:#e4e9f2; --panel:#ffffff; --panel2:#f4f6fb; --ink:#0d1526; --muted:#55627a;
+  --line:#d5dce9; --accent:#0a7d6c; --accent-ink:#ffffff; --accent-soft:#e0f2ee;
+  --amber:#b45309; --amber-soft:#fdf0dd; --red:#b3261e; --red-soft:#fbe7e5;
+  --green:#137547; --green-soft:#e2f3e8; --mono-bg:#0d1526; --mono-ink:#c9e7de;
+  --shadow:0 18px 44px rgba(13,21,38,.13); --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0a0f1e; --bg2:#0d1428; --panel:#111a30; --panel2:#0d1526; --ink:#e8edf7; --muted:#97a3bc;
+    --line:#22304f; --accent:#2dd4bf; --accent-ink:#04211c; --accent-soft:#0c2b28;
+    --amber:#f5b04c; --amber-soft:#2c2110; --red:#ff8a80; --red-soft:#331714;
+    --green:#5fd68f; --green-soft:#10281a; --mono-bg:#070c18; --mono-ink:#a7e8d8;
+    --shadow:0 18px 44px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto} *{transition:none!important;animation:none!important}}
+body{
+  margin:0; font-family:"IBM Plex Sans",system-ui,sans-serif; color:var(--ink);
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    var(--bg);
+  background-size:56px 56px,56px 56px,auto;
+  background-position:center top;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+body::before{content:"";position:fixed;inset:0;background:var(--bg);opacity:.88;z-index:-1}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+button,input,select{min-height:44px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+/* Nav */
+nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand svg{flex:none}
+.nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{color:var(--muted);text-decoration:none;font-weight:500;font-size:.94rem;padding:10px 12px;border-radius:9px}
+.nav-links a:hover{color:var(--ink);background:var(--panel2)}
+.nav-cta{background:var(--accent);color:var(--accent-ink)!important;font-weight:600}
+.nav-cta:hover{background:var(--accent);filter:brightness(1.07)}
+
+/* Hero / auth layout */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:44px;padding:52px 0 30px;align-items:start}
+.hero>*{min-width:0}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.8rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.06;letter-spacing:-.025em;margin:14px 0 16px}
+h1 .hl{color:var(--accent)}
+.lede{font-size:1.08rem;line-height:1.65;color:var(--muted);max-width:34em;margin:0 0 26px}
+.feature-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 26px;padding:0;list-style:none}
+.feature-list li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.feature-list b{display:block;font-size:.97rem;margin-bottom:3px}
+.feature-list span{color:var(--muted);font-size:.88rem;line-height:1.5;display:block}
+.disclaimer{display:flex;gap:10px;align-items:flex-start;background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);color:var(--ink);border-radius:12px;padding:13px 16px;font-size:.92rem;line-height:1.55}
+.disclaimer svg{flex:none;margin-top:2px}
+
+/* Cards & forms */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+.card h2{margin:0 0 6px;font-size:1.35rem;letter-spacing:-.015em}
+.card .sub{color:var(--muted);margin:0 0 20px;line-height:1.55;font-size:.95rem}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:4px;margin-bottom:22px}
+.tabs button{border:0;background:transparent;color:var(--muted);font-weight:600;border-radius:8px;padding:10px}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:7px}
+.field .hint{font-weight:400;color:var(--muted);font-size:.85rem}
+.input-row{position:relative}
+input[type=text],input[type=email],input[type=password]{
+  width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:11px;
+  background:var(--panel2);color:var(--ink);font:inherit;font-size:1rem;
+}
+input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+input.invalid{border-color:var(--red)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);font-weight:600;font-size:.85rem;padding:8px 10px;border-radius:8px;min-height:36px}
+.eye:hover{color:var(--ink)}
+.err{display:none;background:var(--red-soft);border:1px solid color-mix(in srgb,var(--red) 40%,transparent);color:var(--ink);border-radius:11px;padding:12px 14px;font-size:.93rem;line-height:1.5;margin-bottom:16px}
+.err.show{display:block}
+.ok{display:none;background:var(--green-soft);border:1px solid color-mix(in srgb,var(--green) 40%,transparent);border-radius:11px;padding:12px 14px;font-size:.93rem;line-height:1.5;margin-bottom:16px}
+.ok.show{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:11px;padding:13px 20px;font-weight:600;font-size:1rem;background:var(--accent);color:var(--accent-ink);width:100%;transition:filter .15s}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);width:auto}
+.btn.ghost:hover{border-color:var(--accent);filter:none}
+.btn.danger{background:var(--red);color:#fff}
+.btn.small{width:auto;padding:9px 15px;font-size:.92rem;min-height:40px}
+.checkrow{display:flex;align-items:center;gap:10px;font-size:.94rem;color:var(--muted);margin:4px 0 18px;cursor:pointer;padding:6px 0}
+.checkrow input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.demo-box{margin-top:20px;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-soft);border-radius:12px;padding:15px 16px}
+.demo-box b{font-size:.92rem}
+.demo-box p{margin:6px 0 12px;color:var(--muted);font-size:.9rem;line-height:1.55}
+.demo-box .mono{color:var(--ink);font-size:.9rem;word-break:break-all}
+
+/* Password strength */
+.meter{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
+.meter i{display:block;height:100%;width:0;border-radius:99px;background:var(--red);transition:width .25s,background .25s}
+.meter-label{font-size:.85rem;color:var(--muted)}
+.meter-label b{color:var(--ink)}
+.policy{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;font-size:.88rem;color:var(--muted)}
+.policy li{display:flex;gap:8px;align-items:center}
+.policy .dot{width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.68rem;color:transparent}
+.policy li.pass{color:var(--ink)}
+.policy li.pass .dot{background:var(--green);border-color:var(--green);color:#fff}
+
+/* OTP */
+.otp-input{letter-spacing:.55em;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:1.5rem!important;font-weight:600;padding-left:.55em!important}
+.inbox{margin-top:20px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.inbox-head{background:var(--panel2);padding:10px 14px;font-size:.85rem;font-weight:600;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.inbox-head span{color:var(--muted);font-weight:400}
+.inbox-body{padding:16px;font-size:.94rem;line-height:1.6;color:var(--muted)}
+.otp-code{font-family:"IBM Plex Mono",monospace;font-size:1.9rem;font-weight:600;letter-spacing:.35em;color:var(--ink);text-align:center;padding:8px 0 2px}
+.linkbtn{border:0;background:none;color:var(--accent);font-weight:600;padding:8px 4px;min-height:36px}
+.linkbtn:disabled{color:var(--muted);cursor:not-allowed}
+
+/* Sections */
+section.block{padding:34px 0}
+.sec-head{max-width:44em;margin-bottom:24px}
+.sec-head h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.02em;margin:10px 0 8px}
+.sec-head p{color:var(--muted);line-height:1.65;margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;min-width:0}
+.panel h3{margin:0 0 8px;font-size:1.08rem}
+.panel p{color:var(--muted);line-height:1.65;margin:0 0 12px;font-size:.95rem}
+.panel p:last-child{margin-bottom:0}
+.code{background:var(--mono-bg);color:var(--mono-ink);border-radius:12px;padding:18px;font-family:"IBM Plex Mono",monospace;font-size:.84rem;line-height:1.75;overflow-x:auto;white-space:pre-wrap;word-break:break-word;max-width:100%;margin:0}
+.code .k{color:#7dd3fc}.code .s{color:#fbbf24}.code .c{color:#7c8aa5}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px;font-size:.88rem}
+.flow span{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-weight:500}
+.flow i{color:var(--accent);font-style:normal;font-weight:700}
+
+/* Risk */
+.risk-badge{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.85rem;padding:5px 12px;border-radius:99px}
+.risk-low{background:var(--green-soft);color:var(--green)}
+.risk-medium{background:var(--amber-soft);color:var(--amber)}
+.risk-high{background:var(--red-soft);color:var(--red)}
+.risk-meter{height:12px;border-radius:99px;background:linear-gradient(90deg,var(--green) 0 33%,var(--amber) 33% 66%,var(--red) 66% 100%);position:relative;margin:18px 0 8px;opacity:.92}
+.risk-needle{position:absolute;top:-5px;width:4px;height:22px;border-radius:3px;background:var(--ink);left:0;transition:left .3s;box-shadow:0 0 0 2px var(--panel)}
+.sim-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.sim-row:last-of-type{border-bottom:0}
+.sim-row small{display:block;color:var(--muted);margin-top:2px;line-height:1.45}
+.switch{position:relative;width:56px;height:44px;flex:none;display:grid;place-items:center;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;width:52px;height:30px;min-height:30px;margin:0;cursor:pointer;background:var(--line);border:0;border-radius:99px;position:relative;transition:background .2s;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{left:25px}
+.switch i{display:none}
+input[type=range]{width:150px;accent-color:var(--accent)}
+.reasons{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;font-size:.92rem}
+.reasons li{display:flex;gap:9px;align-items:flex-start;line-height:1.5;color:var(--muted)}
+.reasons li b{color:var(--ink)}
+.reasons .pts{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:.82rem;background:var(--panel2);border:1px solid var(--line);padding:2px 8px;border-radius:99px;flex:none;color:var(--ink)}
+
+/* Audit */
+.audit-list{display:grid;gap:10px}
+.audit-row{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;flex-wrap:wrap}
+.audit-ic{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line)}
+.audit-main{flex:1;min-width:200px}
+.audit-main b{font-size:.96rem}
+.audit-main p{margin:3px 0 0;color:var(--muted);font-size:.88rem;line-height:1.55}
+.audit-meta{text-align:right;font-size:.85rem;color:var(--muted)}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--muted);line-height:1.6}
+
+/* Dashboard */
+.dash-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.avatar{width:58px;height:58px;border-radius:16px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:1.35rem;flex:none}
+.dash-head h2{margin:0;font-size:1.55rem;letter-spacing:-.02em}
+.dash-head p{margin:3px 0 0;color:var(--muted)}
+.dash-head .spacer{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.score-wrap{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.gauge{position:relative;width:132px;height:132px;flex:none}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.gauge .num b{font-size:2rem;line-height:1}
+.gauge .num span{font-size:.78rem;color:var(--muted)}
+.factor{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.94rem}
+.factor:last-child{border-bottom:0}
+.factor span{color:var(--muted)}
+.tips{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px;font-size:.93rem;line-height:1.55}
+.tips li{display:flex;gap:9px}
+.kv{display:grid;gap:0;font-size:.94rem}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
+.kv div:last-child{border-bottom:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600;text-align:right;word-break:break-all}
+.token-box{background:var(--mono-bg);color:var(--mono-ink);border-radius:12px;padding:16px;font-family:"IBM Plex Mono",monospace;font-size:.78rem;line-height:1.7;word-break:break-all;margin:12px 0}
+.token-box .th{color:#7dd3fc}.token-box .tp{color:#fbbf24}.token-box .ts{color:#f472b6}
+.countdown{font-family:"IBM Plex Mono",monospace;font-weight:600}
+
+/* Modal + toast */
+.modal-back{position:fixed;inset:0;background:rgba(5,10,22,.62);display:none;place-items:center;z-index:80;padding:18px}
+.modal-back.show{display:grid}
+.modal{background:var(--panel);border-radius:var(--radius);border:1px solid var(--line);max-width:440px;width:100%;padding:26px;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 8px;font-size:1.2rem}
+.modal p{color:var(--muted);line-height:1.6;margin:0 0 16px}
+.modal .row{display:flex;gap:10px;flex-wrap:wrap}
+.modal .row .btn{flex:1;width:auto}
+#toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px);visibility:hidden;opacity:0;background:var(--ink);color:var(--bg);padding:13px 20px;border-radius:12px;font-weight:600;font-size:.94rem;z-index:90;transition:transform .3s,opacity .3s,visibility .3s;max-width:min(92vw,480px);text-align:center;box-shadow:var(--shadow)}
+#toast.show{transform:translate(-50%,0);visibility:visible;opacity:1}
+.hidden{display:none!important}
+footer{border-top:1px solid var(--line);margin-top:44px;padding:30px 0 40px;color:var(--muted);font-size:.93rem;line-height:1.7}
+footer .wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+footer a{font-weight:600}
+
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;gap:30px;padding-top:36px}
+  .grid2,.grid3{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .nav-links a:not(.nav-cta){display:none}
+  .nav-in{flex-wrap:nowrap;padding:10px 0}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .feature-list{grid-template-columns:1fr}
+  .policy{grid-template-columns:1fr}
+  .card,.panel{padding:20px}
+  .nav-links a{padding:9px 8px;font-size:.9rem}
+  .audit-meta{text-align:left;width:100%}
+  input[type=range]{width:110px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="SecureAuth home">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 4.5 5.2v5.6c0 4.9 3.2 8.6 7.5 10.7 4.3-2.1 7.5-5.8 7.5-10.7V5.2L12 2.5Z" fill="var(--accent)"/><path d="m8.8 11.8 2.2 2.2 4.2-4.4" stroke="var(--accent-ink)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      SecureAuth
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#risk">Risk engine</a>
+      <a href="#learn">Security notes</a>
+      <a href="#auth" class="nav-cta" id="navCta">Sign in</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top" class="wrap">
+
+  <!-- ============ AUTH VIEW ============ -->
+  <div id="authView">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Authentication · 2FA · Login risk scoring</p>
+        <h1>Login security, <span class="hl">built properly</span> — and you can test every layer.</h1>
+        <p class="lede">SecureAuth is a fully working authentication system: salted password hashing, brute-force lockout, one-time-code verification, signed session tokens, and a risk engine that scores every login attempt and steps up verification when something looks off.</p>
+        <ul class="feature-list">
+          <li><b>Salted SHA-256 hashing</b><span>Every password gets its own random salt. Plaintext is never stored.</span></li>
+          <li><b>Brute-force lockout</b><span>Five failed attempts trigger a progressive lockout with countdown.</span></li>
+          <li><b>Two-factor OTP</b><span>A 6-digit code with expiry, attempt limits and a resend timer.</span></li>
+          <li><b>Login risk engine</b><span>New device, odd hour, rapid attempts — scored live, with reasons.</span></li>
+        </ul>
+        <div class="disclaimer" role="note">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2.8 19.5h18.4L12 3Z" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.2" stroke="var(--amber)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.15" fill="var(--amber)"/></svg>
+          <span><strong>Demo only — data stays in your browser.</strong> Accounts are stored locally on this device to demonstrate the flow. Do not use a real password here.</span>
+        </div>
+      </div>
+
+      <div class="card" id="auth">
+        <div class="tabs" role="tablist" aria-label="Authentication">
+          <button role="tab" id="tabLogin" aria-selected="true" type="button">Sign in</button>
+          <button role="tab" id="tabRegister" aria-selected="false" type="button">Create account</button>
+        </div>
+
+        <div class="err" id="authErr" role="alert"></div>
+        <div class="ok" id="authOk" role="status"></div>
+
+        <!-- LOGIN -->
+        <form id="loginForm" novalidate>
+          <h2>Welcome back</h2>
+          <p class="sub">Sign in to your SecureAuth account. Every attempt is risk-scored before a session is issued.</p>
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" autocomplete="email" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <div class="input-row">
+              <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Your password" required>
+              <button type="button" class="eye" data-eye="loginPassword" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <label class="checkrow" for="rememberMe">
+            <input type="checkbox" id="rememberMe">
+            <span>Remember me — keep the session for 7 days instead of 2 hours</span>
+          </label>
+          <button class="btn" type="submit" id="loginBtn">Sign in securely</button>
+          <div class="demo-box">
+            <b>Try the seeded demo account</b>
+            <p>Email <span class="mono">demo@sachin.dev</span><br>Password <span class="mono">Demo@1234</span> · two-factor is on, so you will see the OTP step.</p>
+            <button class="btn ghost small" type="button" id="fillDemo">Fill demo credentials</button>
+          </div>
+        </form>
+
+        <!-- REGISTER -->
+        <form id="registerForm" class="hidden" novalidate>
+          <h2>Create your account</h2>
+          <p class="sub">Your password is salted and hashed in your browser before anything is saved. Try a weak password first — the policy checks are live.</p>
+          <div class="field">
+            <label for="regName">Full name</label>
+            <input type="text" id="regName" autocomplete="name" placeholder="e.g. Aarav Mehta" maxlength="60" required>
+          </div>
+          <div class="field">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" autocomplete="email" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <div class="input-row">
+              <input type="password" id="regPassword" autocomplete="new-password" placeholder="Create a strong password" required>
+              <button type="button" class="eye" data-eye="regPassword" aria-label="Show password">Show</button>
+            </div>
+            <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+            <p class="meter-label" id="meterLabel">Password strength: <b>—</b></p>
+            <ul class="policy" id="policyList">
+              <li data-check="len"><span class="dot">✓</span>At least 10 characters</li>
+              <li data-check="upper"><span class="dot">✓</span>An uppercase letter</li>
+              <li data-check="lower"><span class="dot">✓</span>A lowercase letter</li>
+              <li data-check="digit"><span class="dot">✓</span>A number</li>
+              <li data-check="symbol"><span class="dot">✓</span>A symbol (!@#$…)</li>
+              <li data-check="common"><span class="dot">✓</span>Not a common password</li>
+            </ul>
+          </div>
+          <div class="field">
+            <label for="regConfirm">Confirm password</label>
+            <div class="input-row">
+              <input type="password" id="regConfirm" autocomplete="new-password" placeholder="Repeat the password" required>
+              <button type="button" class="eye" data-eye="regConfirm" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <label class="checkrow" for="reg2fa">
+            <input type="checkbox" id="reg2fa" checked>
+            <span>Enable two-factor authentication (recommended)</span>
+          </label>
+          <button class="btn" type="submit" id="registerBtn">Create account</button>
+        </form>
+
+        <!-- OTP -->
+        <form id="otpForm" class="hidden" novalidate>
+          <h2>Two-factor verification</h2>
+          <p class="sub" id="otpSub">Enter the 6-digit code sent to your email. It expires in 5 minutes.</p>
+          <div class="field">
+            <label for="otpInput">One-time code</label>
+            <input type="text" id="otpInput" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" required>
+          </div>
+          <button class="btn" type="submit" id="otpBtn">Verify and sign in</button>
+          <p style="margin:14px 0 0;color:var(--muted);font-size:.92rem">
+            Didn't get it?
+            <button type="button" class="linkbtn" id="resendOtp" disabled>Resend code</button>
+            <span id="resendTimer"></span>
+            · <button type="button" class="linkbtn" id="cancelOtp">Back to sign in</button>
+          </p>
+          <div class="inbox" aria-label="Demo inbox">
+            <div class="inbox-head">Demo inbox <span>no server, so the “email” lands here</span></div>
+            <div class="inbox-body">
+              From: <b style="color:var(--ink)">security@secureauth.demo</b><br>
+              Subject: Your SecureAuth verification code
+              <div class="otp-code" id="demoOtpCode">------</div>
+              <div style="text-align:center">This code expires in <span class="countdown" id="otpExpiry">5:00</span>. Never share it with anyone.</div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DASHBOARD VIEW ============ -->
+  <div id="dashView" class="hidden" style="padding-top:44px">
+    <div class="dash-head">
+      <div class="avatar" id="dashAvatar" aria-hidden="true">S</div>
+      <div>
+        <h2 id="dashName">—</h2>
+        <p id="dashEmail">—</p>
+      </div>
+      <div class="spacer">
+        <span class="risk-badge risk-low" id="dashRiskBadge">Session risk: Low</span>
+        <button class="btn ghost small" type="button" id="logoutBtn">Sign out</button>
+      </div>
+    </div>
+    <div class="ok" id="dashOk" role="status"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>Account security score</h3>
+        <p>Computed from your password strength, two-factor status and recent failed sign-ins.</p>
+        <div class="score-wrap">
+          <div class="gauge" aria-hidden="true">
+            <svg width="132" height="132" viewBox="0 0 132 132">
+              <circle cx="66" cy="66" r="56" fill="none" stroke="var(--line)" stroke-width="12"/>
+              <circle id="gaugeArc" cx="66" cy="66" r="56" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="351.8" stroke-dashoffset="351.8"/>
+            </svg>
+            <div class="num"><b id="scoreNum">0</b><span>out of 100</span></div>
+          </div>
+          <div style="flex:1;min-width:210px">
+            <div class="factor"><span>Password strength</span><b id="factorPw">—</b></div>
+            <div class="factor"><span>Two-factor authentication</span><b id="factor2fa">—</b></div>
+            <div class="factor"><span>Failed sign-ins (7 days)</span><b id="factorFails">—</b></div>
+            <div class="factor"><span>Account age</span><b id="factorAge">—</b></div>
+          </div>
+        </div>
+        <ul class="tips" id="scoreTips"></ul>
+      </div>
+
+      <div class="panel">
+        <h3>Active session</h3>
+        <p>A signed, expiring token — the same header.payload.signature structure as a JWT. When it expires, this dashboard locks itself.</p>
+        <dl class="kv">
+          <div><dt>Device</dt><dd id="sessDevice">—</dd></div>
+          <div><dt>Issued</dt><dd id="sessIssued">—</dd></div>
+          <div><dt>Expires in</dt><dd class="countdown" id="sessCountdown">—</dd></div>
+          <div><dt>Session type</dt><dd id="sessType">—</dd></div>
+        </dl>
+        <div class="token-box" id="tokenBox" aria-label="Session token"></div>
+        <button class="btn ghost small" type="button" id="copyToken">Copy token</button>
+        <button class="btn ghost small" type="button" id="decodeToken">Decode payload</button>
+        <pre class="code hidden" id="decodedBox" style="margin-top:14px"></pre>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:20px">
+      <div class="panel">
+        <h3>Security settings</h3>
+        <div class="sim-row">
+          <div><b>Two-factor authentication</b><small id="twofaState">Require a one-time code after your password.</small></div>
+          <label class="switch"><input type="checkbox" id="toggle2fa" aria-label="Toggle two-factor authentication"><i></i></label>
+        </div>
+        <form id="changePwForm" novalidate style="margin-top:18px">
+          <div class="err" id="changeErr" role="alert"></div>
+          <div class="field">
+            <label for="curPw">Current password</label>
+            <div class="input-row">
+              <input type="password" id="curPw" autocomplete="current-password" required>
+              <button type="button" class="eye" data-eye="curPw" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="newPw">New password <span class="hint">(same policy as registration)</span></label>
+            <div class="input-row">
+              <input type="password" id="newPw" autocomplete="new-password" required>
+              <button type="button" class="eye" data-eye="newPw" aria-label="Show password">Show</button>
+            </div>
+            <div class="meter" aria-hidden="true"><i id="meterFill2"></i></div>
+            <p class="meter-label" id="meterLabel2">Password strength: <b>—</b></p>
+          </div>
+          <button class="btn" type="submit">Change password</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3>Your stored record</h3>
+        <p>This is exactly what SecureAuth keeps for your account — a random salt and a hash. There is no password in here to leak.</p>
+        <pre class="code" id="recordBox">—</pre>
+        <h3 style="margin-top:24px">Danger zone</h3>
+        <p>Deleting your account removes its record, sessions and audit history from this browser immediately.</p>
+        <button class="btn danger small" type="button" id="deleteBtn">Delete my account</button>
+      </div>
+    </div>
+
+    <section class="block" style="padding-bottom:6px">
+      <div class="sec-head">
+        <p class="eyebrow">Audit trail</p>
+        <h2>Your sign-in history</h2>
+        <p>Every attempt against your account — successful, failed or blocked — with the risk score the engine assigned and why.</p>
+      </div>
+      <div class="audit-list" id="myAudit"></div>
+    </section>
+  </div>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="block" id="how">
+    <div class="sec-head">
+      <p class="eyebrow">Under the hood</p>
+      <h2>How a password becomes a session</h2>
+      <p>The full pipeline, running live in this page with the WebCrypto API. Register an account above and watch your own stored record appear here.</p>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>1 · Registration — salt, then hash</h3>
+        <p>A fresh 128-bit random salt is generated per user, then combined with the password and hashed with SHA-256. Two users with the same password still get completely different stored hashes, which defeats precomputed rainbow tables.</p>
+        <div class="flow"><span>password</span><i>+</i><span>random salt</span><i>→</i><span>SHA-256</span><i>→</i><span>stored hash</span></div>
+        <p style="margin-top:14px">In production this step uses a slow, memory-hard function — bcrypt, scrypt or Argon2id — so each guess costs an attacker real time and hardware. The principle is identical.</p>
+      </div>
+      <div class="panel">
+        <h3>2 · What actually gets stored</h3>
+        <pre class="code" id="hoodRecord">Loading the demo account record…</pre>
+        <p style="margin-top:14px">Salt and hash are shown truncated. If this database leaked, an attacker still could not read anyone's password from it — they would have to brute-force each account individually.</p>
+      </div>
+      <div class="panel">
+        <h3>3 · Sign-in — verify, never decrypt</h3>
+        <p>At sign-in, the entered password is hashed with the stored salt and compared to the stored hash. Hashing is one-way: there is nothing to decrypt, even for the system itself.</p>
+        <p>Errors are deliberately generic — <em>“Invalid email or password”</em> — whether the email exists or not, so attackers can't enumerate which accounts are registered.</p>
+      </div>
+      <div class="panel">
+        <h3>4 · Session — a signed, expiring token</h3>
+        <p>After verification (and the OTP step, when required), SecureAuth issues a JWT-style token: a header, a payload with an expiry claim, and a signature over both. In production that signature uses a server-held secret; here it is simulated locally so you can inspect the structure.</p>
+        <div class="flow"><span class="mono" style="color:#0284c7">header</span><i>.</i><span class="mono" style="color:#b45309">payload + exp</span><i>.</i><span class="mono" style="color:#db2777">signature</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RISK ENGINE ============ -->
+  <section class="block" id="risk">
+    <div class="sec-head">
+      <p class="eyebrow">AI-security layer</p>
+      <h2>The login risk engine</h2>
+      <p>Passwords can be phished or reused. So every sign-in is also scored on context — device familiarity, time of day, recent failures and attempt velocity. A high-risk score forces the one-time-code step even if two-factor is switched off. Try the signals:</p>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Risk simulator</h3>
+        <div class="sim-row">
+          <div><b>New device or browser</b><small>This browser fingerprint has never signed in to the account.</small></div>
+          <label class="switch"><input type="checkbox" id="simDevice" aria-label="Simulate new device"><i></i></label>
+        </div>
+        <div class="sim-row">
+          <div><b>Unusual hour</b><small>Sign-in between midnight and 5 a.m. local time.</small></div>
+          <label class="switch"><input type="checkbox" id="simHour" aria-label="Simulate unusual hour"><i></i></label>
+        </div>
+        <div class="sim-row">
+          <div><b>Recent failed attempts</b><small id="simFailsLabel">0 failures in the last hour</small></div>
+          <input type="range" id="simFails" min="0" max="6" step="1" value="0" aria-label="Simulated recent failed attempts">
+        </div>
+        <div class="sim-row">
+          <div><b>Rapid-fire attempts</b><small>Several attempts inside one minute — a bot-like pattern.</small></div>
+          <label class="switch"><input type="checkbox" id="simRapid" aria-label="Simulate rapid attempts"><i></i></label>
+        </div>
+        <div class="risk-meter" aria-hidden="true"><div class="risk-needle" id="simNeedle"></div></div>
+        <p style="margin:0">Risk score <b class="mono" id="simScore">0</b>/100 · <span class="risk-badge risk-low" id="simBadge">Low risk</span></p>
+        <ul class="reasons" id="simReasons"></ul>
+        <p id="simVerdict" style="margin-top:14px"></p>
+      </div>
+      <div class="panel">
+        <h3>Live risk feed</h3>
+        <p>The most recent real attempts on this device, scored by the same engine. Sign in (or deliberately fail a few times) and watch entries land here.</p>
+        <div class="audit-list" id="liveFeed" style="margin-top:16px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEARN ============ -->
+  <section class="block" id="learn">
+    <div class="sec-head">
+      <p class="eyebrow">Security notes</p>
+      <h2>Why each layer exists</h2>
+      <p>Defence in depth: no single control is trusted on its own, because each one fails in a different way.</p>
+    </div>
+    <div class="grid3">
+      <div class="panel">
+        <h3>Hashing + salt</h3>
+        <p>Storing plaintext passwords means one database leak compromises every account — and every other site where users reused that password. A salted one-way hash makes the stored data useless on its own and forces attackers to crack accounts one at a time.</p>
+      </div>
+      <div class="panel">
+        <h3>Progressive lockout</h3>
+        <p>Online guessing only works at speed. Locking an account after five failures — for 30 seconds, then a minute, then longer — collapses an attacker's throughput from thousands of guesses per second to a handful per hour.</p>
+      </div>
+      <div class="panel">
+        <h3>Two-factor authentication</h3>
+        <p>A stolen password is a single factor. The one-time code proves possession of a second channel, so a phished or breached password alone is not enough to get in. Codes here expire in five minutes and allow only three guesses.</p>
+      </div>
+      <div class="panel">
+        <h3>Expiring signed tokens</h3>
+        <p>Sessions should not live forever. The token carries its own expiry, so a copied token has a short useful life. In production the signature is made with a server-held secret the client never sees, making tampering detectable; this browser-only demo simulates that structure locally.</p>
+      </div>
+      <div class="panel">
+        <h3>Risk-based step-up</h3>
+        <p>Modern identity systems — the core of AI security work — don't treat every login equally. Context signals feed a risk score; low risk is frictionless, high risk demands extra proof. Security adapts to behaviour instead of blocking everyone equally.</p>
+      </div>
+      <div class="panel">
+        <h3>Audit everything</h3>
+        <p>You cannot respond to an attack you never saw. Logging every attempt with its outcome and risk reasons turns invisible probing into a visible pattern — the raw material for detection, alerting and incident response.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>SecureAuth — a portfolio project by <a href="https://muse.ai/s/sachin-sharma-portfolio-xkt6txzxcxgrxkxkxm/J7giHB-o4d7OAMGW0TwOIF90z3LX19EKsQuQ8opmVes" target="_blank" rel="noopener">Sachin Sharma</a></span>
+    <span>Demo only — accounts live in your browser's local storage. Never reuse a real password here.</span>
+  </div>
+</footer>
+
+<div class="modal-back" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+  <div class="modal">
+    <h3 id="deleteTitle">Delete your account?</h3>
+    <p>This permanently removes your SecureAuth record, session and audit history from this browser. Confirm with your password to continue.</p>
+    <div class="err" id="deleteErr" role="alert"></div>
+    <div class="field">
+      <label for="deletePw">Password</label>
+      <input type="password" id="deletePw" autocomplete="current-password">
+    </div>
+    <div class="row">
+      <button class="btn ghost" type="button" id="deleteCancel">Keep my account</button>
+      <button class="btn danger" type="button" id="deleteConfirm">Delete forever</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function now(){return Date.now()}
+function fmtTime(t){return new Date(t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}
+function fmtDur(ms){if(ms<0)ms=0;var s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),ss=s%60;
+  if(d>0)return d+"d "+h+"h";if(h>0)return h+"h "+m+"m";if(m>0)return m+":"+(ss<10?"0":"")+ss;return ss+"s"}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},3400)}
+
+/* ---------- crypto helpers ---------- */
+function randomHex(bytes){
+  var a=new Uint8Array(bytes);crypto.getRandomValues(a);
+  return Array.prototype.map.call(a,function(b){return b.toString(16).padStart(2,"0")}).join("");
+}
+function sha256hex(text){
+  if(crypto.subtle&&crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0")}).join("");
+    });
+  }
+  // Fallback for non-secure contexts (demo only)
+  var h1=0xdeadbeef,h2=0x41c6ce57,out="";
+  for(var r=0;r<8;r++){for(var i=0;i<text.length;i++){var ch=text.charCodeAt(i)+r;
+    h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    out+=(h2>>>0).toString(16).padStart(8,"0");}
+  return Promise.resolve(out.slice(0,64));
+}
+function b64url(str){return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function b64urlDecode(str){str=str.replace(/-/g,"+").replace(/_/g,"/");while(str.length%4)str+="=";return decodeURIComponent(escape(atob(str)))}
+
+/* ---------- demo database (localStorage) ---------- */
+var DB_KEY="secureauth_db_v1";
+function loadDB(){
+  try{var raw=localStorage.getItem(DB_KEY);if(raw){var db=JSON.parse(raw);if(db&&db.users)return db;}}catch(e){}
+  return {users:[],audit:[],lockouts:{},attempts:{},secret:randomHex(32)};
+}
+var db=loadDB();
+function saveDB(){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}}
+function findUser(email){email=String(email||"").trim().toLowerCase();for(var i=0;i<db.users.length;i++)if(db.users[i].email===email)return db.users[i];return null}
+function maskEmail(email){var p=String(email).split("@");if(p.length<2)return "***";var n=p[0];return (n.length<=2?n[0]+"*":n.slice(0,2)+"***")+"@"+p[1]}
+function audit(email,type,result,risk){
+  db.audit.unshift({id:randomHex(6),time:now(),email:String(email||"").toLowerCase(),type:type,result:result,
+    score:risk?risk.score:null,level:risk?risk.level:null,reasons:risk?risk.reasons.map(function(r){return r.label}):[]});
+  if(db.audit.length>120)db.audit.length=120;
+  saveDB();renderFeed();
+}
+function hashPassword(salt,password){return sha256hex(salt+":"+password)}
+
+/* ---------- password policy & strength ---------- */
+var COMMON=["password","password1","12345678","123456789","qwerty123","letmein","admin123","welcome1","iloveyou","football","sunshine","princess","dragon123","monkey123","abc12345","passw0rd","demo@1234","sachin123","india123","mumbai123"];
+function pwChecks(pw){
+  return {
+    len:pw.length>=10,
+    upper:/[A-Z]/.test(pw),
+    lower:/[a-z]/.test(pw),
+    digit:/[0-9]/.test(pw),
+    symbol:/[^A-Za-z0-9]/.test(pw),
+    common:pw.length>0&&COMMON.indexOf(pw.toLowerCase())===-1
+  };
+}
+function pwStrength(pw){
+  if(!pw)return{score:0,label:"—"};
+  var pool=0;
+  if(/[a-z]/.test(pw))pool+=26;if(/[A-Z]/.test(pw))pool+=26;if(/[0-9]/.test(pw))pool+=10;if(/[^A-Za-z0-9]/.test(pw))pool+=32;
+  var entropy=pw.length*Math.log2(Math.max(pool,2));
+  if(COMMON.indexOf(pw.toLowerCase())!==-1)entropy=Math.min(entropy,18);
+  if(/(.)\1{2,}/.test(pw))entropy-=8;
+  if(/(0123|1234|2345|3456|4567|5678|6789|abcd|qwer|asdf)/i.test(pw))entropy-=10;
+  var score=Math.max(2,Math.min(100,Math.round(entropy/1.05)));
+  var label=score<30?"Weak":score<50?"Fair":score<70?"Good":score<88?"Strong":"Excellent";
+  return{score:score,label:label};
+}
+function paintMeter(fill,labelEl,pw){
+  var s=pwStrength(pw);
+  fill.style.width=s.score+"%";
+  fill.style.background=s.score<30?"var(--red)":s.score<50?"var(--amber)":"var(--green)";
+  labelEl.innerHTML="Password strength: <b>"+esc(s.label)+(pw?" ("+s.score+"/100)":"")+"</b>";
+  return s;
+}
+function policyOK(pw){var c=pwChecks(pw);return c.len&&c.upper&&c.lower&&c.digit&&c.symbol&&c.common}
+function policyMessage(pw){
+  var c=pwChecks(pw),missing=[];
+  if(!c.len)missing.push("at least 10 characters");
+  if(!c.upper)missing.push("an uppercase letter");
+  if(!c.lower)missing.push("a lowercase letter");
+  if(!c.digit)missing.push("a number");
+  if(!c.symbol)missing.push("a symbol");
+  if(!c.common)missing.push("something less common");
+  return "Password needs "+missing.join(", ")+".";
+}
+
+/* ---------- device fingerprint ---------- */
+function deviceLabel(){
+  var ua=navigator.userAgent,os=/Android/i.test(ua)?"Android":/iPhone|iPad/i.test(ua)?"iOS":/Windows/i.test(ua)?"Windows":/Mac OS/i.test(ua)?"macOS":/Linux/i.test(ua)?"Linux":"Unknown OS";
+  var br=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"Browser";
+  return br+" on "+os;
+}
+var deviceFp=null;
+function getFingerprint(){
+  if(deviceFp)return Promise.resolve(deviceFp);
+  var raw=[navigator.userAgent,navigator.language,screen.width+"x"+screen.height,
+    Intl.DateTimeFormat().resolvedOptions().timeZone||"",navigator.hardwareConcurrency||""].join("|");
+  return sha256hex(raw).then(function(h){deviceFp=h.slice(0,16);return deviceFp});
+}
+
+/* ---------- risk engine ---------- */
+function scoreRisk(signals){
+  var score=0,reasons=[];
+  if(signals.newDevice){score+=25;reasons.push({label:"New device or browser fingerprint",pts:25})}
+  if(signals.unusualHour){score+=15;reasons.push({label:"Sign-in at an unusual hour (12–5 a.m.)",pts:15})}
+  if(signals.recentFails>0){var p=Math.min(40,signals.recentFails*10);score+=p;
+    reasons.push({label:signals.recentFails+" recent failed attempt"+(signals.recentFails>1?"s":""),pts:p})}
+  if(signals.rapid){score+=20;reasons.push({label:"Rapid-fire attempts (bot-like velocity)",pts:20})}
+  score=Math.min(100,score);
+  var level=score>=60?"High":score>=30?"Medium":"Low";
+  return{score:score,level:level,reasons:reasons};
+}
+function recentFails(email,windowMs){
+  var cutoff=now()-windowMs;
+  return db.audit.filter(function(a){return a.email===email&&a.result==="failed"&&a.time>cutoff}).length;
+}
+function assessLoginRisk(user,email){
+  return getFingerprint().then(function(fp){
+    var hour=new Date().getHours();
+    var attempts=(db.attempts[email]||[]).filter(function(t){return now()-t<60000});
+    return scoreRisk({
+      newDevice:!!user&&user.devices.indexOf(fp)===-1,
+      unusualHour:hour>=0&&hour<5,
+      recentFails:recentFails(email,3600000),
+      rapid:attempts.length>=3
+    });
+  });
+}
+
+/* ---------- sessions (JWT-style) ---------- */
+var SESSION_KEY="secureauth_session_v1";
+function signToken(headerB64,payloadB64){
+  return sha256hex(headerB64+"."+payloadB64+"."+db.secret).then(function(h){return b64url(h.slice(0,43))});
+}
+function createSession(user,risk,remember){
+  var iat=Math.floor(now()/1000),ttl=remember?7*24*3600:2*3600;
+  var header={alg:"HS256",typ:"JWT"};
+  var payload={sub:user.id,email:user.email,name:user.name,iat:iat,exp:iat+ttl,jti:randomHex(8),risk:risk.level,amr:user.twoFA||risk.level==="High"?["pwd","otp"]:["pwd"]};
+  var hb=b64url(JSON.stringify(header)),pb=b64url(JSON.stringify(payload));
+  return signToken(hb,pb).then(function(sig){
+    var session={token:hb+"."+pb+"."+sig,payload:payload,remember:!!remember,device:deviceLabel()};
+    try{
+      if(remember){localStorage.setItem(SESSION_KEY,JSON.stringify(session));sessionStorage.removeItem(SESSION_KEY);}
+      else{sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));localStorage.removeItem(SESSION_KEY);}
+    }catch(e){}
+    return session;
+  });
+}
+function readSessionRaw(){
+  try{var a=localStorage.getItem(SESSION_KEY);if(a)return JSON.parse(a);}catch(e){}
+  try{var b=sessionStorage.getItem(SESSION_KEY);if(b)return JSON.parse(b);}catch(e){}
+  return null;
+}
+function clearSession(){try{localStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(SESSION_KEY);}catch(e){}}
+function verifySession(){
+  var s=readSessionRaw();
+  if(!s||!s.token)return Promise.resolve(null);
+  var parts=s.token.split(".");
+  if(parts.length!==3){clearSession();return Promise.resolve(null)}
+  var payload;
+  try{payload=JSON.parse(b64urlDecode(parts[1]))}catch(e){clearSession();return Promise.resolve(null)}
+  if(!payload.exp||payload.exp*1000<=now()){clearSession();return Promise.resolve({expired:true,payload:payload})}
+  return signToken(parts[0],parts[1]).then(function(sig){
+    if(sig!==parts[2]){clearSession();return null}
+    var user=null;
+    for(var i=0;i<db.users.length;i++)if(db.users[i].id===payload.sub)user=db.users[i];
+    if(!user){clearSession();return null}
+    s.payload=payload;
+    return{session:s,user:user};
+  });
+}
+
+/* ---------- view helpers ---------- */
+function showErr(id,msg){var e=$(id);e.textContent=msg;e.classList.add("show")}
+function hideErr(id){$(id).classList.remove("show")}
+function showOk(id,msg){var e=$(id);e.textContent=msg;e.classList.add("show")}
+function hideOk(id){$(id).classList.remove("show")}
+function setTab(which){
+  var login=which==="login";
+  $("tabLogin").setAttribute("aria-selected",login?"true":"false");
+  $("tabRegister").setAttribute("aria-selected",login?"false":"true");
+  $("loginForm").classList.toggle("hidden",!login);
+  $("registerForm").classList.toggle("hidden",login);
+  $("otpForm").classList.add("hidden");
+  hideErr("authErr");hideOk("authOk");
+}
+$("tabLogin").addEventListener("click",function(){setTab("login")});
+$("tabRegister").addEventListener("click",function(){setTab("register")});
+document.querySelectorAll("[data-eye]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var input=$(btn.getAttribute("data-eye"));
+    var show=input.type==="password";
+    input.type=show?"text":"password";
+    btn.textContent=show?"Hide":"Show";
+    btn.setAttribute("aria-label",show?"Hide password":"Show password");
+  });
+});
+$("fillDemo").addEventListener("click",function(){
+  setTab("login");
+  $("loginEmail").value="demo@sachin.dev";
+  $("loginPassword").value="Demo@1234";
+  toast("Demo credentials filled — hit “Sign in securely”.");
+  $("loginBtn").focus();
+});
+
+/* live policy + strength */
+$("regPassword").addEventListener("input",function(){
+  var pw=this.value,c=pwChecks(pw);
+  paintMeter($("meterFill"),$("meterLabel"),pw);
+  document.querySelectorAll("#policyList li").forEach(function(li){
+    li.classList.toggle("pass",!!c[li.getAttribute("data-check")]);
+  });
+});
+$("newPw").addEventListener("input",function(){paintMeter($("meterFill2"),$("meterLabel2"),this.value)});
+
+/* ---------- registration ---------- */
+$("registerForm").addEventListener("submit",function(ev){
+  ev.preventDefault();hideErr("authErr");hideOk("authOk");
+  var name=$("regName").value.trim().replace(/\s+/g," ");
+  var email=$("regEmail").value.trim().toLowerCase();
+  var pw=$("regPassword").value,confirm=$("regConfirm").value;
+  if(name.length<2)return showErr("authErr","Please enter your full name (at least 2 characters).");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return showErr("authErr","That email address doesn't look valid.");
+  if(!policyOK(pw))return showErr("authErr",policyMessage(pw));
+  if(pw!==confirm)return showErr("authErr","Passwords don't match. Check the confirmation field and try again.");
+  if(findUser(email))return showErr("authErr","An account with this email already exists. Try signing in instead.");
+  var btn=$("registerBtn");btn.disabled=true;btn.textContent="Hashing password…";
+  var salt=randomHex(16);
+  hashPassword(salt,pw).then(function(hash){
+    return getFingerprint().then(function(fp){
+      var user={id:randomHex(8),name:name,email:email,salt:salt,hash:hash,
+        pwScore:pwStrength(pw).score,twoFA:$("reg2fa").checked,createdAt:now(),devices:[fp],lastLogin:null};
+      db.users.push(user);saveDB();
+      audit(email,"register","success",null);
+      renderHoodRecord(user);
+      btn.disabled=false;btn.textContent="Create account";
+      $("registerForm").reset();
+      paintMeter($("meterFill"),$("meterLabel"),"");
+      document.querySelectorAll("#policyList li").forEach(function(li){li.classList.remove("pass")});
+      setTab("login");
+      $("loginEmail").value=email;
+      showOk("authOk","Account created for "+name+". Your password was salted and hashed — sign in to continue"+(user.twoFA?" (two-factor is on).":"."));
+      toast("Account created. Welcome, "+name.split(" ")[0]+"!");
+    });
+  });
+});
+
+/* ---------- login + lockout ---------- */
+var lockTimer=null;
+function lockState(email){return db.lockouts[email]||{fails:0,level:0,until:0}}
+function refreshLockUI(){
+  var email=$("loginEmail").value.trim().toLowerCase();
+  var lock=lockState(email),btn=$("loginBtn");
+  var remaining=lock.until-now();
+  if(remaining>0){
+    btn.disabled=true;
+    btn.textContent="Locked — try again in "+fmtDur(remaining);
+  }else{
+    btn.disabled=false;
+    btn.textContent="Sign in securely";
+    if(lockTimer){clearInterval(lockTimer);lockTimer=null}
+  }
+}
+$("loginEmail").addEventListener("input",refreshLockUI);
+
+var pendingOtp=null;
+$("loginForm").addEventListener("submit",function(ev){
+  ev.preventDefault();hideErr("authErr");hideOk("authOk");
+  var email=$("loginEmail").value.trim().toLowerCase();
+  var pw=$("loginPassword").value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||!pw)
+    return showErr("authErr","Invalid email or password. Please check both and try again.");
+  var lock=lockState(email);
+  if(lock.until>now()){
+    audit(email,"login","blocked",null);
+    showErr("authErr","Too many failed attempts. This account is locked for another "+fmtDur(lock.until-now())+".");
+    refreshLockUI();
+    if(!lockTimer)lockTimer=setInterval(refreshLockUI,500);
+    return;
+  }
+  var btn=$("loginBtn");btn.disabled=true;btn.textContent="Verifying…";
+  db.attempts[email]=(db.attempts[email]||[]).filter(function(t){return now()-t<600000});
+  db.attempts[email].push(now());saveDB();
+  var user=findUser(email);
+  assessLoginRisk(user,email).then(function(risk){
+    // Always hash, even for unknown emails, so timing doesn't reveal existence.
+    var salt=user?user.salt:"00000000000000000000000000000000";
+    return hashPassword(salt,pw).then(function(hash){
+      btn.disabled=false;btn.textContent="Sign in securely";
+      var valid=!!user&&hash===user.hash;
+      if(!valid){
+        lock.fails=(lock.fails||0)+1;
+        var msg="Invalid email or password. Please check both and try again.";
+        if(lock.fails>=5){
+          lock.level=(lock.level||0)+1;
+          var secs=Math.min(900,30*Math.pow(2,lock.level-1));
+          lock.until=now()+secs*1000;lock.fails=0;
+          msg="Too many failed attempts. Sign-in is locked for "+fmtDur(secs*1000)+" to slow down guessing attacks.";
+          audit(email,"login","locked",risk);
+        }else{
+          msg+=" "+(5-lock.fails)+" attempt"+(5-lock.fails===1?"":"s")+" left before a temporary lockout.";
+          audit(email,"login","failed",risk);
+        }
+        db.lockouts[email]=lock;saveDB();
+        showErr("authErr",msg);
+        refreshLockUI();
+        if(lock.until>now()&&!lockTimer)lockTimer=setInterval(refreshLockUI,500);
+        return;
+      }
+      // success: reset lockout
+      db.lockouts[email]={fails:0,level:0,until:0};saveDB();
+      var remember=$("rememberMe").checked;
+      if(user.twoFA||risk.level==="High"){
+        startOtp(user,risk,remember,risk.level==="High"&&!user.twoFA);
+      }else{
+        finishLogin(user,risk,remember,false);
+      }
+    });
+  });
+});
+
+function finishLogin(user,risk,remember,viaOtp){
+  getFingerprint().then(function(fp){
+    if(user.devices.indexOf(fp)===-1)user.devices.push(fp);
+    user.lastLogin=now();saveDB();
+    return createSession(user,risk,remember);
+  }).then(function(session){
+    audit(user.email,"login","success",risk);
+    pendingOtp=null;
+    showDashboard(user,session);
+    toast("Signed in"+(viaOtp?" — two-factor verified":"")+". Risk level: "+risk.level+".");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+}
+
+/* ---------- OTP ---------- */
+var otpTick=null;
+function startOtp(user,risk,remember,forcedByRisk){
+  pendingOtp={userId:user.id,risk:risk,remember:remember,code:String(Math.floor(100000+Math.random()*900000)),
+    expires:now()+5*60000,attempts:0,resendAt:now()+30000};
+  $("loginForm").classList.add("hidden");
+  $("registerForm").classList.add("hidden");
+  $("otpForm").classList.remove("hidden");
+  hideErr("authErr");hideOk("authOk");
+  $("otpSub").textContent=forcedByRisk
+    ?"Our risk engine flagged this sign-in as high risk ("+risk.score+"/100), so a one-time code is required even though two-factor is off. The code is in the demo inbox below."
+    :"Password accepted. Enter the 6-digit code sent to "+user.email+" — in this demo it appears in the inbox below. It expires in 5 minutes.";
+  $("demoOtpCode").textContent=pendingOtp.code;
+  $("otpInput").value="";
+  tickOtp();
+  if(otpTick)clearInterval(otpTick);
+  otpTick=setInterval(tickOtp,500);
+  $("auth").scrollIntoView({behavior:"smooth",block:"start"});
+  setTimeout(function(){$("otpInput").focus({preventScroll:true})},350);
+}
+function tickOtp(){
+  if(!pendingOtp)return;
+  var expLeft=pendingOtp.expires-now();
+  $("otpExpiry").textContent=expLeft>0?fmtDur(expLeft):"expired";
+  var resendLeft=pendingOtp.resendAt-now();
+  var btn=$("resendOtp");
+  if(resendLeft>0){btn.disabled=true;$("resendTimer").textContent="(available in "+Math.ceil(resendLeft/1000)+"s)";}
+  else{btn.disabled=false;$("resendTimer").textContent="";}
+}
+$("resendOtp").addEventListener("click",function(){
+  if(!pendingOtp||pendingOtp.resendAt>now())return;
+  pendingOtp.code=String(Math.floor(100000+Math.random()*900000));
+  pendingOtp.expires=now()+5*60000;
+  pendingOtp.attempts=0;
+  pendingOtp.resendAt=now()+30000;
+  $("demoOtpCode").textContent=pendingOtp.code;
+  hideErr("authErr");
+  showOk("authOk","A new code was sent to the demo inbox below.");
+  tickOtp();
+});
+$("cancelOtp").addEventListener("click",function(){
+  pendingOtp=null;if(otpTick)clearInterval(otpTick);
+  setTab("login");
+});
+$("otpForm").addEventListener("submit",function(ev){
+  ev.preventDefault();hideErr("authErr");hideOk("authOk");
+  if(!pendingOtp)return setTab("login");
+  var code=$("otpInput").value.trim();
+  if(now()>pendingOtp.expires)
+    return showErr("authErr","That code has expired. Resend a new one and try again.");
+  if(!/^\d{6}$/.test(code))
+    return showErr("authErr","Enter the 6-digit code from the demo inbox.");
+  var user=null;
+  for(var i=0;i<db.users.length;i++)if(db.users[i].id===pendingOtp.userId)user=db.users[i];
+  if(!user){pendingOtp=null;return setTab("login")}
+  if(code!==pendingOtp.code){
+    pendingOtp.attempts++;
+    audit(user.email,"otp","failed",pendingOtp.risk);
+    if(pendingOtp.attempts>=3){
+      audit(user.email,"otp","locked",pendingOtp.risk);
+      pendingOtp=null;if(otpTick)clearInterval(otpTick);
+      setTab("login");
+      showErr("authErr","Too many incorrect codes. For your security, sign in again from the start.");
+      return;
+    }
+    return showErr("authErr","Incorrect code. "+(3-pendingOtp.attempts)+" attempt"+(3-pendingOtp.attempts===1?"":"s")+" remaining.");
+  }
+  var risk=pendingOtp.risk,remember=pendingOtp.remember;
+  if(otpTick)clearInterval(otpTick);
+  $("otpForm").classList.add("hidden");
+  finishLogin(user,risk,remember,true);
+});
+
+/* ---------- dashboard ---------- */
+var currentUser=null,currentSession=null,sessionTick=null;
+function securityScore(user){
+  var fails7=db.audit.filter(function(a){return a.email===user.email&&a.result==="failed"&&a.time>now()-7*86400000}).length;
+  var pwPart=Math.round(user.pwScore*0.5);
+  var tfaPart=user.twoFA?30:0;
+  var failPart=Math.max(0,20-fails7*5);
+  return{total:pwPart+tfaPart+failPart,fails7:fails7,pwPart:pwPart,tfaPart:tfaPart,failPart:failPart};
+}
+function recordJSON(user){
+  return '{\n  <span class="k">"email"</span>: <span class="s">"'+esc(user.email)+'"</span>,\n'+
+    '  <span class="k">"salt"</span>:  <span class="s">"'+esc(user.salt.slice(0,16))+'…"</span>,  <span class="c">// 128-bit, unique per user</span>\n'+
+    '  <span class="k">"hash"</span>:  <span class="s">"'+esc(user.hash.slice(0,24))+'…"</span>,  <span class="c">// SHA-256(salt + password)</span>\n'+
+    '  <span class="k">"twoFA"</span>: '+user.twoFA+',\n'+
+    '  <span class="k">"password"</span>: <span class="c">/* never stored */</span>\n}';
+}
+function renderHoodRecord(user){if(user)$("hoodRecord").innerHTML=recordJSON(user)}
+function auditRow(a,mask){
+  var icons={success:"✓",failed:"✕",locked:"!",blocked:"⊘"};
+  var titles={login:"Sign-in attempt",otp:"Two-factor check",register:"Account created",password:"Password changed",settings:"Security settings",delete:"Account deleted",logout:"Signed out"};
+  var resultText={success:"Successful",failed:"Failed",locked:"Locked out",blocked:"Blocked by lockout"}[a.result]||a.result;
+  var badge=a.level?'<span class="risk-badge risk-'+a.level.toLowerCase()+'">'+a.level+" risk · "+a.score+"/100</span>":"";
+  var reasons=a.reasons&&a.reasons.length?a.reasons.join(" · "):"No risk signals detected.";
+  return '<div class="audit-row"><div class="audit-ic" aria-hidden="true">'+(icons[a.result]||"•")+'</div>'+
+    '<div class="audit-main"><b>'+esc(titles[a.type]||a.type)+" — "+esc(resultText)+"</b>"+
+    "<p>"+esc(mask?maskEmail(a.email):a.email)+" · "+esc(reasons)+"</p></div>"+
+    '<div class="audit-meta">'+badge+"<div style=\"margin-top:6px\">"+esc(fmtTime(a.time))+"</div></div></div>";
+}
+function renderFeed(){
+  var feed=$("liveFeed");
+  if(!db.audit.length){
+    feed.innerHTML='<div class="empty">No attempts yet on this device.<br>Sign in above — or fail on purpose — and the engine will score it here.</div>';
+    return;
+  }
+  feed.innerHTML=db.audit.slice(0,5).map(function(a){return auditRow(a,true)}).join("");
+}
+function renderMyAudit(){
+  if(!currentUser)return;
+  var mine=db.audit.filter(function(a){return a.email===currentUser.email}).slice(0,12);
+  $("myAudit").innerHTML=mine.length?mine.map(function(a){return auditRow(a,false)}).join("")
+    :'<div class="empty">No sign-in events recorded yet.</div>';
+}
+function showDashboard(user,session){
+  currentUser=user;currentSession=session;
+  $("authView").classList.add("hidden");
+  $("dashView").classList.remove("hidden");
+  $("navCta").textContent="Dashboard";
+  $("navCta").setAttribute("href","#top");
+  $("dashAvatar").textContent=(user.name.trim()[0]||"S").toUpperCase();
+  $("dashName").textContent="Welcome, "+user.name;
+  $("dashEmail").textContent=user.email+" · member since "+fmtTime(user.createdAt);
+  var risk=session.payload.risk||"Low";
+  var badge=$("dashRiskBadge");
+  badge.textContent="Session risk: "+risk;
+  badge.className="risk-badge risk-"+risk.toLowerCase();
+
+  var sc=securityScore(user);
+  $("scoreNum").textContent=sc.total;
+  var arc=$("gaugeArc");
+  arc.style.strokeDashoffset=String(351.8*(1-sc.total/100));
+  arc.style.stroke=sc.total>=75?"var(--green)":sc.total>=50?"var(--amber)":"var(--red)";
+  $("factorPw").textContent=user.pwScore+"/100 (+"+sc.pwPart+")";
+  $("factor2fa").textContent=user.twoFA?"On (+"+sc.tfaPart+")":"Off (+0)";
+  $("factorFails").textContent=sc.fails7+" (+"+sc.failPart+")";
+  $("factorAge").textContent=fmtDur(now()-user.createdAt)+" old";
+  var tips=[];
+  if(!user.twoFA)tips.push("Turn on two-factor authentication below — it's worth 30 points and stops a stolen password cold.");
+  if(user.pwScore<70)tips.push("Your password scores "+user.pwScore+"/100. A longer passphrase (4+ random words) is both stronger and easier to remember.");
+  if(sc.fails7>0)tips.push(sc.fails7+" failed sign-in"+(sc.fails7>1?"s":"")+" in the last week — check the audit trail below; if that wasn't you, change your password now.");
+  if(!tips.length)tips.push("Excellent posture: strong password, two-factor on, no recent failures. Keep it that way.");
+  $("scoreTips").innerHTML=tips.map(function(t){return "<li><span aria-hidden=\"true\">→</span><span>"+esc(t)+"</span></li>"}).join("");
+
+  $("sessDevice").textContent=session.device||deviceLabel();
+  $("sessIssued").textContent=fmtTime(session.payload.iat*1000);
+  $("sessType").textContent=session.remember?"Remembered (7 days)":"Standard (2 hours)";
+  var parts=session.token.split(".");
+  $("tokenBox").innerHTML='<span class="th">'+esc(parts[0])+'</span>.<span class="tp">'+esc(parts[1])+'</span>.<span class="ts">'+esc(parts[2])+"</span>";
+  $("decodedBox").classList.add("hidden");
+  $("toggle2fa").checked=!!user.twoFA;
+  $("twofaState").textContent=user.twoFA
+    ?"On — a one-time code is required after your password."
+    :"Off — password only, unless the risk engine steps in.";
+  $("recordBox").innerHTML=recordJSON(user);
+  renderHoodRecord(user);
+  renderMyAudit();
+  tickSession();
+  if(sessionTick)clearInterval(sessionTick);
+  sessionTick=setInterval(tickSession,1000);
+}
+function tickSession(){
+  if(!currentSession)return;
+  var left=currentSession.payload.exp*1000-now();
+  if(left<=0){logout("Your session expired, so the dashboard locked itself. Sign in again to continue.");return}
+  $("sessCountdown").textContent=fmtDur(left);
+}
+function logout(message){
+  if(currentUser)audit(currentUser.email,"logout","success",null);
+  clearSession();
+  currentUser=null;currentSession=null;
+  if(sessionTick)clearInterval(sessionTick);
+  $("dashView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+  $("navCta").textContent="Sign in";
+  $("navCta").setAttribute("href","#auth");
+  setTab("login");
+  if(message)showOk("authOk",message);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("logoutBtn").addEventListener("click",function(){logout("You have been signed out. Your session token was discarded.");toast("Signed out securely.")});
+$("copyToken").addEventListener("click",function(){
+  if(!currentSession)return;
+  var done=function(){toast("Session token copied to clipboard.")};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(currentSession.token).then(done,function(){toast("Copy failed — select the token text manually.")});
+  else toast("Copy isn't available here — select the token text manually.");
+});
+$("decodeToken").addEventListener("click",function(){
+  if(!currentSession)return;
+  var box=$("decodedBox");
+  var payload=JSON.parse(b64urlDecode(currentSession.token.split(".")[1]));
+  box.textContent=JSON.stringify(payload,null,2);
+  box.classList.toggle("hidden");
+});
+
+/* settings */
+$("toggle2fa").addEventListener("change",function(){
+  if(!currentUser)return;
+  currentUser.twoFA=this.checked;saveDB();
+  audit(currentUser.email,"settings","success",null);
+  showDashboard(currentUser,currentSession);
+  showOk("dashOk",this.checked
+    ?"Two-factor authentication is now ON. Your next sign-in will ask for a one-time code."
+    :"Two-factor authentication is now OFF. High-risk sign-ins will still be challenged by the risk engine.");
+  toast("Two-factor "+(this.checked?"enabled":"disabled")+".");
+});
+$("changePwForm").addEventListener("submit",function(ev){
+  ev.preventDefault();hideErr("changeErr");hideOk("dashOk");
+  if(!currentUser)return;
+  var cur=$("curPw").value,next=$("newPw").value;
+  if(!policyOK(next))return showErr("changeErr",policyMessage(next));
+  if(next===cur)return showErr("changeErr","The new password must be different from the current one.");
+  hashPassword(currentUser.salt,cur).then(function(h){
+    if(h!==currentUser.hash)return showErr("changeErr","Current password is incorrect.");
+    var salt=randomHex(16);
+    return hashPassword(salt,next).then(function(newHash){
+      currentUser.salt=salt;currentUser.hash=newHash;currentUser.pwScore=pwStrength(next).score;
+      saveDB();
+      audit(currentUser.email,"password","success",null);
+      $("changePwForm").reset();
+      paintMeter($("meterFill2"),$("meterLabel2"),"");
+      showDashboard(currentUser,currentSession);
+      showOk("dashOk","Password changed. A fresh salt was generated and the old hash discarded.");
+      toast("Password updated.");
+    });
+  });
+});
+
+/* delete account */
+$("deleteBtn").addEventListener("click",function(){
+  hideErr("deleteErr");$("deletePw").value="";
+  $("deleteModal").classList.add("show");
+  setTimeout(function(){$("deletePw").focus()},60);
+});
+$("deleteCancel").addEventListener("click",function(){$("deleteModal").classList.remove("show")});
+$("deleteModal").addEventListener("click",function(ev){if(ev.target===this)this.classList.remove("show")});
+$("deleteConfirm").addEventListener("click",function(){
+  if(!currentUser)return;
+  var pw=$("deletePw").value;
+  hashPassword(currentUser.salt,pw).then(function(h){
+    if(h!==currentUser.hash)return showErr("deleteErr","Incorrect password. Account not deleted.");
+    var email=currentUser.email;
+    db.users=db.users.filter(function(u){return u.id!==currentUser.id});
+    db.audit=db.audit.filter(function(a){return a.email!==email});
+    delete db.lockouts[email];delete db.attempts[email];
+    saveDB();renderFeed();
+    $("deleteModal").classList.remove("show");
+    clearSession();currentUser=null;currentSession=null;
+    if(sessionTick)clearInterval(sessionTick);
+    $("dashView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+    $("navCta").textContent="Sign in";$("navCta").setAttribute("href","#auth");
+    setTab("register");
+    showOk("authOk","Your account and its data were deleted from this browser. You can create a fresh one anytime.");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+/* ---------- risk simulator ---------- */
+function renderSimulator(){
+  var fails=parseInt($("simFails").value,10)||0;
+  $("simFailsLabel").textContent=fails+" failure"+(fails===1?"":"s")+" in the last hour";
+  var risk=scoreRisk({newDevice:$("simDevice").checked,unusualHour:$("simHour").checked,recentFails:fails,rapid:$("simRapid").checked});
+  $("simScore").textContent=risk.score;
+  $("simNeedle").style.left="calc("+risk.score+"% - 2px)";
+  var badge=$("simBadge");
+  badge.textContent=risk.level+" risk";
+  badge.className="risk-badge risk-"+risk.level.toLowerCase();
+  $("simReasons").innerHTML=risk.reasons.length
+    ?risk.reasons.map(function(r){return "<li><span><b>"+esc(r.label)+"</b></span><span class=\"pts\">+"+r.pts+"</span></li>"}).join("")
+    :'<li><span>No risk signals — this looks like the account owner on their usual device.</span></li>';
+  $("simVerdict").innerHTML=risk.level==="High"
+    ?"<b>Step-up required:</b> even with the correct password, SecureAuth demands a one-time code before issuing a session."
+    :risk.level==="Medium"
+    ?"<b>Watch closely:</b> sign-in proceeds, but the event is flagged in the audit trail for review."
+    :"<b>Frictionless:</b> password (plus two-factor, if enabled) is enough.";
+}
+["simDevice","simHour","simFails","simRapid"].forEach(function(id){
+  $(id).addEventListener("input",renderSimulator);
+  $(id).addEventListener("change",renderSimulator);
+});
+
+/* ---------- seed demo account + boot ---------- */
+function seedDemo(){
+  if(findUser("demo@sachin.dev"))return Promise.resolve();
+  var salt=randomHex(16);
+  return hashPassword(salt,"Demo@1234").then(function(hash){
+    db.users.push({id:randomHex(8),name:"Demo User",email:"demo@sachin.dev",salt:salt,hash:hash,
+      pwScore:pwStrength("Demo@1234").score,twoFA:true,createdAt:now(),devices:[],lastLogin:null});
+    saveDB();
+  });
+}
+seedDemo().then(function(){
+  renderHoodRecord(findUser("demo@sachin.dev"));
+  renderFeed();
+  renderSimulator();
+  refreshLockUI();
+  return verifySession();
+}).then(function(result){
+  if(result&&result.user&&result.session){
+    showDashboard(result.user,result.session);
+  }else if(result&&result.expired){
+    showOk("authOk","Your previous session expired, so you were signed out automatically. Sign in again to continue.");
+  }
+});
+})();
+</script>
+</body>
+</html>
