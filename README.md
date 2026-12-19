@@ -2,7 +2,7 @@
 
 A backend-style authentication system providing secure user registration, login, and account protection.
 
-**Live demo:** https://muse.ai/s/secureauth-bxa6ty5xoghx0xp/jd250NWkngjdvGh62vmNbsSizQ-qLkqn65UcrEFjzco
+**Live demo:** https://sachinsharma-ai.github.io/secureauth/
 
 ## Features
 - Salted SHA-256 password hashing via WebCrypto (plaintext never stored)
@@ -19,5 +19,5 @@ Open `index.html` in any modern browser. No build step or dependencies.
 
 ## Author
 Sachin Sharma — B.Tech CSE, Jaipur National University (Class of 2028)
-Portfolio: https://muse.ai/s/sachin-sharma-portfolio-xkt6txzxcxgrxkxkxm/J7giHB-o4d7OAMGW0TwOIF90z3LX19EKsQuQ8opmVes
+Portfolio: https://sachinsharma-ai.github.io/
 GitHub: https://github.com/sachinsharma-ai
