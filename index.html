@@ -292,12 +292,12 @@ footer a{font-weight:600}
           <p class="sub">Sign in to your SecureAuth account. Every attempt is risk-scored before a session is issued.</p>
           <div class="field">
             <label for="loginEmail">Email</label>
-            <input type="email" id="loginEmail" autocomplete="email" placeholder="you@example.com" required>
+            <input type="email" id="loginEmail" maxlength="254" autocomplete="email" placeholder="you@example.com" required>
           </div>
           <div class="field">
             <label for="loginPassword">Password</label>
             <div class="input-row">
-              <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Your password" required>
+              <input type="password" id="loginPassword" maxlength="128" autocomplete="current-password" placeholder="Your password" required>
               <button type="button" class="eye" data-eye="loginPassword" aria-label="Show password">Show</button>
             </div>
           </div>
@@ -323,12 +323,12 @@ footer a{font-weight:600}
           </div>
           <div class="field">
             <label for="regEmail">Email</label>
-            <input type="email" id="regEmail" autocomplete="email" placeholder="you@example.com" required>
+            <input type="email" id="regEmail" maxlength="254" autocomplete="email" placeholder="you@example.com" required>
           </div>
           <div class="field">
             <label for="regPassword">Password</label>
             <div class="input-row">
-              <input type="password" id="regPassword" autocomplete="new-password" placeholder="Create a strong password" required>
+              <input type="password" id="regPassword" maxlength="128" autocomplete="new-password" placeholder="Create a strong password" required>
               <button type="button" class="eye" data-eye="regPassword" aria-label="Show password">Show</button>
             </div>
             <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
@@ -345,7 +345,7 @@ footer a{font-weight:600}
           <div class="field">
             <label for="regConfirm">Confirm password</label>
             <div class="input-row">
-              <input type="password" id="regConfirm" autocomplete="new-password" placeholder="Repeat the password" required>
+              <input type="password" id="regConfirm" maxlength="128" autocomplete="new-password" placeholder="Repeat the password" required>
               <button type="button" class="eye" data-eye="regConfirm" aria-label="Show password">Show</button>
             </div>
           </div>
@@ -450,14 +450,14 @@ footer a{font-weight:600}
           <div class="field">
             <label for="curPw">Current password</label>
             <div class="input-row">
-              <input type="password" id="curPw" autocomplete="current-password" required>
+              <input type="password" id="curPw" maxlength="128" autocomplete="current-password" required>
               <button type="button" class="eye" data-eye="curPw" aria-label="Show password">Show</button>
             </div>
           </div>
           <div class="field">
             <label for="newPw">New password <span class="hint">(same policy as registration)</span></label>
             <div class="input-row">
-              <input type="password" id="newPw" autocomplete="new-password" required>
+              <input type="password" id="newPw" maxlength="128" autocomplete="new-password" required>
               <button type="button" class="eye" data-eye="newPw" aria-label="Show password">Show</button>
             </div>
             <div class="meter" aria-hidden="true"><i id="meterFill2"></i></div>
@@ -608,7 +608,7 @@ footer a{font-weight:600}
     <div class="err" id="deleteErr" role="alert"></div>
     <div class="field">
       <label for="deletePw">Password</label>
-      <input type="password" id="deletePw" autocomplete="current-password">
+      <input type="password" id="deletePw" maxlength="128" autocomplete="current-password">
     </div>
     <div class="row">
       <button class="btn ghost" type="button" id="deleteCancel">Keep my account</button>
@@ -625,6 +625,8 @@ footer a{font-weight:600}
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function now(){return Date.now()}
+function safeEqual(a,b){a=String(a);b=String(b);var d=a.length^b.length;for(var i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
+function randomOtp(){var a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+(a[0]%900000))}
 function fmtTime(t){return new Date(t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}
 function fmtDur(ms){if(ms<0)ms=0;var s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),ss=s%60;
   if(d>0)return d+"d "+h+"h";if(h>0)return h+"h "+m+"m";if(m>0)return m+":"+(ss<10?"0":"")+ss;return ss+"s"}
@@ -792,7 +794,7 @@ function verifySession(){
   try{payload=JSON.parse(b64urlDecode(parts[1]))}catch(e){clearSession();return Promise.resolve(null)}
   if(!payload.exp||payload.exp*1000<=now()){clearSession();return Promise.resolve({expired:true,payload:payload})}
   return signToken(parts[0],parts[1]).then(function(sig){
-    if(sig!==parts[2]){clearSession();return null}
+    if(!safeEqual(sig,parts[2])){clearSession();return null}
     var user=null;
     for(var i=0;i<db.users.length;i++)if(db.users[i].id===payload.sub)user=db.users[i];
     if(!user){clearSession();return null}
@@ -850,6 +852,7 @@ $("registerForm").addEventListener("submit",function(ev){
   var name=$("regName").value.trim().replace(/\s+/g," ");
   var email=$("regEmail").value.trim().toLowerCase();
   var pw=$("regPassword").value,confirm=$("regConfirm").value;
+  if(name.length<2||name.length>60||email.length>254||pw.length>128)return showErr("authErr","Input is too long. Please shorten it and try again.");
   if(name.length<2)return showErr("authErr","Please enter your full name (at least 2 characters).");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return showErr("authErr","That email address doesn't look valid.");
   if(!policyOK(pw))return showErr("authErr",policyMessage(pw));
@@ -918,7 +921,7 @@ $("loginForm").addEventListener("submit",function(ev){
     var salt=user?user.salt:"00000000000000000000000000000000";
     return hashPassword(salt,pw).then(function(hash){
       btn.disabled=false;btn.textContent="Sign in securely";
-      var valid=!!user&&hash===user.hash;
+      var valid=!!user&&safeEqual(hash,user.hash);
       if(!valid){
         lock.fails=(lock.fails||0)+1;
         var msg="Invalid email or password. Please check both and try again.";
@@ -967,8 +970,8 @@ function finishLogin(user,risk,remember,viaOtp){
 /* ---------- OTP ---------- */
 var otpTick=null;
 function startOtp(user,risk,remember,forcedByRisk){
-  pendingOtp={userId:user.id,risk:risk,remember:remember,code:String(Math.floor(100000+Math.random()*900000)),
-    expires:now()+5*60000,attempts:0,resendAt:now()+30000};
+  pendingOtp={userId:user.id,risk:risk,remember:remember,code:randomOtp(),
+    expires:now()+5*60000,attempts:0,resends:0,resendAt:now()+30000};
   $("loginForm").classList.add("hidden");
   $("registerForm").classList.add("hidden");
   $("otpForm").classList.remove("hidden");
@@ -995,9 +998,10 @@ function tickOtp(){
 }
 $("resendOtp").addEventListener("click",function(){
   if(!pendingOtp||pendingOtp.resendAt>now())return;
-  pendingOtp.code=String(Math.floor(100000+Math.random()*900000));
+  if(pendingOtp.resends>=3){pendingOtp=null;if(otpTick)clearInterval(otpTick);setTab("login");showErr("authErr","Too many code requests. For your security, sign in again from the start.");return}
+  pendingOtp.resends++;
+  pendingOtp.code=randomOtp();
   pendingOtp.expires=now()+5*60000;
-  pendingOtp.attempts=0;
   pendingOtp.resendAt=now()+30000;
   $("demoOtpCode").textContent=pendingOtp.code;
   hideErr("authErr");
@@ -1019,7 +1023,7 @@ $("otpForm").addEventListener("submit",function(ev){
   var user=null;
   for(var i=0;i<db.users.length;i++)if(db.users[i].id===pendingOtp.userId)user=db.users[i];
   if(!user){pendingOtp=null;return setTab("login")}
-  if(code!==pendingOtp.code){
+  if(!safeEqual(code,pendingOtp.code)){
     pendingOtp.attempts++;
     audit(user.email,"otp","failed",pendingOtp.risk);
     if(pendingOtp.attempts>=3){
@@ -1058,7 +1062,7 @@ function auditRow(a,mask){
   var icons={success:"✓",failed:"✕",locked:"!",blocked:"⊘"};
   var titles={login:"Sign-in attempt",otp:"Two-factor check",register:"Account created",password:"Password changed",settings:"Security settings",delete:"Account deleted",logout:"Signed out"};
   var resultText={success:"Successful",failed:"Failed",locked:"Locked out",blocked:"Blocked by lockout"}[a.result]||a.result;
-  var badge=a.level?'<span class="risk-badge risk-'+a.level.toLowerCase()+'">'+a.level+" risk · "+a.score+"/100</span>":"";
+  var lvl=["Low","Medium","High"].indexOf(a.level)>-1?a.level:null;var badge=lvl?'<span class="risk-badge risk-'+lvl.toLowerCase()+'">'+lvl+" risk · "+esc(Math.max(0,Math.min(100,parseInt(a.score,10)||0)))+"/100</span>":"";
   var reasons=a.reasons&&a.reasons.length?a.reasons.join(" · "):"No risk signals detected.";
   return '<div class="audit-row"><div class="audit-ic" aria-hidden="true">'+(icons[a.result]||"•")+'</div>'+
     '<div class="audit-main"><b>'+esc(titles[a.type]||a.type)+" — "+esc(resultText)+"</b>"+
@@ -1163,14 +1167,27 @@ $("decodeToken").addEventListener("click",function(){
 /* settings */
 $("toggle2fa").addEventListener("change",function(){
   if(!currentUser)return;
-  currentUser.twoFA=this.checked;saveDB();
+  var box=this;
+  if(!box.checked){
+    var pw=window.prompt("Enter your current password to turn OFF two-factor authentication:");
+    if(!pw){box.checked=true;return}
+    hashPassword(currentUser.salt,pw).then(function(h){
+      if(!safeEqual(h,currentUser.hash)){box.checked=true;toast("Incorrect password. Two-factor stays ON.");return}
+      apply2fa(false);
+    });
+    return;
+  }
+  apply2fa(true);
+});
+function apply2fa(on){
+  currentUser.twoFA=on;saveDB();
   audit(currentUser.email,"settings","success",null);
   showDashboard(currentUser,currentSession);
-  showOk("dashOk",this.checked
+  showOk("dashOk",on
     ?"Two-factor authentication is now ON. Your next sign-in will ask for a one-time code."
     :"Two-factor authentication is now OFF. High-risk sign-ins will still be challenged by the risk engine.");
-  toast("Two-factor "+(this.checked?"enabled":"disabled")+".");
-});
+  toast("Two-factor "+(on?"enabled":"disabled")+".");
+}
 $("changePwForm").addEventListener("submit",function(ev){
   ev.preventDefault();hideErr("changeErr");hideOk("dashOk");
   if(!currentUser)return;
@@ -1178,7 +1195,7 @@ $("changePwForm").addEventListener("submit",function(ev){
   if(!policyOK(next))return showErr("changeErr",policyMessage(next));
   if(next===cur)return showErr("changeErr","The new password must be different from the current one.");
   hashPassword(currentUser.salt,cur).then(function(h){
-    if(h!==currentUser.hash)return showErr("changeErr","Current password is incorrect.");
+    if(!safeEqual(h,currentUser.hash))return showErr("changeErr","Current password is incorrect.");
     var salt=randomHex(16);
     return hashPassword(salt,next).then(function(newHash){
       currentUser.salt=salt;currentUser.hash=newHash;currentUser.pwScore=pwStrength(next).score;
@@ -1205,7 +1222,7 @@ $("deleteConfirm").addEventListener("click",function(){
   if(!currentUser)return;
   var pw=$("deletePw").value;
   hashPassword(currentUser.salt,pw).then(function(h){
-    if(h!==currentUser.hash)return showErr("deleteErr","Incorrect password. Account not deleted.");
+    if(!safeEqual(h,currentUser.hash))return showErr("deleteErr","Incorrect password. Account not deleted.");
     var email=currentUser.email;
     db.users=db.users.filter(function(u){return u.id!==currentUser.id});
     db.audit=db.audit.filter(function(a){return a.email!==email});
